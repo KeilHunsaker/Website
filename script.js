@@ -96,6 +96,7 @@
   if (contactForm) {
     const nameInput = document.querySelector('#contact-name');
     const emailInput = document.querySelector('#contact-email');
+    const phoneInput = document.querySelector('#contact-phone');
     const urlInput = document.querySelector('#contact-url');
     const messageInput = document.querySelector('#contact-message');
     const formStatus = document.querySelector('#form-status');
@@ -117,6 +118,13 @@
 
     function isValidEmail(value) {
       return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+    }
+
+    function isValidPhone(value) {
+      if (!value) return true; // Optional field
+      if (!/^[+\d\s().-]+$/.test(value)) return false;
+      const digits = value.replace(/\D/g, '');
+      return digits.length >= 7 && digits.length <= 15;
     }
 
     function isValidUrl(value) {
@@ -157,6 +165,18 @@
         setFieldError(emailInput, 'email-error', '');
       }
 
+      // Optional phone validation
+      if (phoneInput) {
+        const phoneVal = phoneInput.value.trim();
+        if (phoneVal && !isValidPhone(phoneVal)) {
+          setFieldError(phoneInput, 'phone-error', 'Please enter a valid phone number.');
+          isValid = false;
+          firstInvalidField = firstInvalidField || phoneInput;
+        } else {
+          setFieldError(phoneInput, 'phone-error', '');
+        }
+      }
+
       // Optional URL validation
       const urlVal = urlInput.value.trim();
       if (urlVal && !isValidUrl(urlVal)) {
@@ -184,6 +204,7 @@
     [
       { el: nameInput, err: 'name-error' },
       { el: emailInput, err: 'email-error' },
+      { el: phoneInput, err: 'phone-error' },
       { el: urlInput, err: 'url-error' },
       { el: messageInput, err: 'message-error' }
     ].forEach(function (item) {
@@ -197,11 +218,10 @@
     });
 
     contactForm.addEventListener('submit', function (event) {
-      event.preventDefault();
-
       const result = validateForm();
 
       if (!result.isValid) {
+        event.preventDefault();
         if (formStatus) {
           formStatus.className = 'form-status is-error';
           formStatus.textContent = 'Please correct the highlighted fields before sending.';
@@ -213,31 +233,11 @@
         return;
       }
 
-      // Construct mailto parameters cleanly while providing immediate UI confirmation
-      const nameVal = nameInput.value.trim();
-      const emailVal = emailInput.value.trim();
-      const urlVal = urlInput.value.trim();
-      const messageVal = messageInput.value.trim();
-
-      const subject = encodeURIComponent('Website Inquiry from ' + nameVal);
-      const bodyLines = [
-        'Name: ' + nameVal,
-        'Email: ' + emailVal,
-        'Website/Server URL: ' + (urlVal || 'Not provided'),
-        '',
-        'Issue / Message:',
-        messageVal
-      ];
-      const body = encodeURIComponent(bodyLines.join('\n'));
-
       if (formStatus) {
-        formStatus.className = 'form-status is-success';
-        formStatus.textContent = 'Thank you, ' + nameVal + '. Opening your email client to send your note to keil@keilhunsaker.com...';
-        formStatus.hidden = false;
+        formStatus.className = 'form-status';
+        formStatus.textContent = '';
+        formStatus.hidden = true;
       }
-
-      window.location.href = 'mailto:keil@keilhunsaker.com?subject=' + subject + '&body=' + body;
-      contactForm.reset();
     });
   }
 })();
